@@ -1,0 +1,44 @@
+services:
+  mariadb:
+    image: mariadb:10.11
+    container_name: glpi_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: America/Cuiaba
+    volumes:
+      - glpi_db_data:/var/lib/mysql
+    networks:
+      - glpi_net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  glpi:
+    image: diouxx/glpi:latest
+    container_name: glpi_app
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      TIMEZONE: America/Cuiaba
+    ports:
+      - "8080:80"
+    volumes:
+      - glpi_app_data:/var/www/html/glpi
+    networks:
+      - glpi_net
+
+volumes:
+  glpi_db_data:
+  glpi_app_data:
+
+networks:
+  glpi_net:
+    driver: bridge
